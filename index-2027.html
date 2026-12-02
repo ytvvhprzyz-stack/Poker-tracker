@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Clinica Poker App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  body { background:#0f172a; color:#e5e7eb; font-family:sans-serif; max-width:600px; margin:auto; padding:15px; padding-bottom:60px; }
+  .logo { display:block; margin:0 auto 10px; max-width:70px }
+  h1, h2 { text-align:center; font-size:1.1rem; margin-bottom:12px; color:#38bdf8; text-transform:uppercase; letter-spacing:1px; }
+  .card { background:#1e293b; padding:15px; border-radius:15px; margin-bottom:15px; border:1px solid #334155; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3); }
+  .players { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .player { background:#0f172a; padding:10px; border-radius:12px; text-align:center; border:1px solid #334155 }
+  .player img { width:50px; height:50px; border-radius:50%; margin-bottom:5px; object-fit:cover; border:2px solid #334155; }
+  .player b { display:block; font-size:0.85rem; margin-bottom:8px; color:#94a3b8; }
+  .player label { display:block; font-size:0.7rem; color:#94a3b8; text-align:left; margin:6px 2px 2px 10%; }
+  .player input { width:80%; background:#1e293b; border:1px solid #475569; color:#fff; text-align:center; padding:10px; border-radius:8px; font-size:1.1rem; }
+  button { cursor:pointer; font-weight:bold; border:none; transition:0.2s; }
+  .save { background:#22c55e; color:#000; width:100%; padding:15px; border-radius:12px; margin-top:10px; font-size:1.1rem; box-shadow: 0 4px 0 #16a34a; }
+  .save:active { transform:translateY(2px); box-shadow: 0 2px 0 #16a34a; }
+  .save:disabled { background:#475569; box-shadow:none; transform:none; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:10px 5px; border-bottom:1px solid #334155; text-align:center; font-size:0.85rem; }
+  th { color: #94a3b8; font-weight: normal; background: #0f172a; }
+  .pos { color:#22c55e; font-weight:bold }
+  .neg { color:#ef4444; font-weight:bold }
+  select { width:100%; padding:12px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:10px; margin-bottom:15px; font-size:1rem; }
+  .stats-grid { display:grid; grid-template-columns: 1fr 1fr; gap:10px; text-align:center; }
+  .stat-item { background:#0f172a; padding:10px; border-radius:10px; border:1px solid #334155; min-height: 60px; display: flex; flex-direction: column; justify-content: center; }
+  .stat-label { font-size:0.7rem; color:#94a3b8; display:block; margin-bottom:3px; }
+  .stat-val { font-size:0.9rem; font-weight:bold; }
+  #chartContainer { height:280px; margin-top:10px; }
+  .table-scroll { overflow-x: auto; margin-top: 5px; border-radius: 8px; max-height: 300px; }
+  .box { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:10px; margin-top:10px; font-size:0.9rem; }
+  .ln { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #334155; }
+  .ln:last-child { border-bottom:none; }
+  .note { color:#94a3b8; font-size:0.75rem; margin:6px 0 0; }
+  .warn { color:#ef4444; font-size:0.8rem; text-align:center; margin:8px 0 0; }
+  .pay { display:flex; gap:6px; margin-top:8px; }
+  .pay input { flex:1; min-width:0; background:#1e293b; border:1px solid #475569; color:#fff; padding:8px; border-radius:8px; text-align:center; font-size:1rem; }
+  .pay button { padding:8px 10px; border-radius:8px; background:#38bdf8; color:#06202e; font-size:0.8rem; }
+  .pay button.g { background:transparent; color:#94a3b8; border:1px solid #475569; }
+  /* Corriere del Poker */
+  .paper { background:#f5efe0; color:#1c1a14; border-radius:6px; padding:14px; font-family:Georgia,"Times New Roman",serif; border:1px solid #c9bfa3; }
+  .mast { text-align:center; font-size:1.5rem; font-weight:bold; letter-spacing:1px; text-transform:uppercase; border-bottom:3px double #1c1a14; padding-bottom:6px; }
+  .ed { display:flex; justify-content:space-between; font-size:0.7rem; border-bottom:1px solid #1c1a14; padding:4px 0; margin-bottom:10px; }
+  .hl { font-size:1.5rem; line-height:1.12; font-weight:bold; text-transform:uppercase; margin:8px 0; }
+  .sub { font-style:italic; font-size:0.95rem; margin-bottom:10px; }
+  .brief div { font-size:0.85rem; padding:4px 0; border-top:1px dotted #8a7f63; }
+  .brief .pp { color:#1c7a3a; font-weight:bold; } .brief .mm { color:#b3261e; font-weight:bold; }
+  .num { font-size:0.8rem; margin-top:8px; border-top:1px solid #1c1a14; padding-top:6px; text-align:center; }
+  .pnav { display:flex; gap:8px; margin-top:10px; }
+  .pnav button { flex:1; padding:10px; border-radius:10px; background:#334155; color:#e5e7eb; font-size:0.9rem; }
+</style>
+</head>
+<body>
+
+<img src="logo.png" class="logo">
+<h1>Clinica Assenteisti</h1>
+
+<div class="card">
+  <h2>Nuova Partita</h2>
+  <div class="players" id="players"></div>
+  <p id="check" class="warn"></p>
+  <div id="preview"></div>
+  <button id="btnSave" class="save" onclick="saveGame()">SALVA RISULTATI 🎲</button>
+  <p class="note" style="text-align:center">Cambiati = tutte le fiches prese. Lascia vuoto chi non gioca.</p>
+</div>
+
+<div class="card">
+  <h2>Il Corriere del Poker</h2>
+  <div id="paper"></div>
+  <div class="pnav">
+    <button type="button" onclick="paperGo(-1)">◀ Prima</button>
+    <button type="button" onclick="paperCopy()">Copia testo</button>
+    <button type="button" onclick="paperGo(1)">Dopo ▶</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Classifica Generale</h2>
+  <select id="seasonSel" onchange="season=+this.value;renderAll()" aria-label="Stagione"></select>
+  <div id="ranking"></div>
+  <p class="note">La stagione scelta vale per classifica, statistiche, andamento e storico. Ogni anno riparte da zero e le vecchie stagioni restano consultabili qui.</p>
+</div>
+
+<div class="card">
+  <h2>Debiti</h2>
+  <div id="debts"></div>
+</div>
+
+<div class="card">
+  <h2>Statistiche Medico</h2>
+  <select id="playerFilter" onchange="renderStats()">
+    <option value="all">Tutti i Medici (Record Assoluti)</option>
+  </select>
+  <div id="stats-display" class="stats-grid">
+    <div class="stat-item"><span class="stat-label" id="label-1">Migliore</span><span class="stat-val" id="st-1">-</span></div>
+    <div class="stat-item"><span class="stat-label" id="label-2">Media/Rec</span><span class="stat-val" id="st-2">-</span></div>
+    <div class="stat-item"><span class="stat-label" id="label-3">Best Win</span><span class="stat-val pos" id="st-3">-</span></div>
+    <div class="stat-item"><span class="stat-label" id="label-4">Worst Loss</span><span class="stat-val neg" id="st-4">-</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Andamento Temporale</h2>
+  <div id="chartContainer">
+    <canvas id="pokerChart"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Storico Partite</h2>
+  <div class="table-scroll" id="history-table"></div>
+</div>
+
+<script>
+const GOOGLE_URL = "https://script.google.com/macros/s/AKfycbxjaN0VerPlweGNh1hmH4U26IeKAcEno3srRNxh1WWydndq5bP7WXyh9RXr-aXEYHTM/exec";
+
+// Massimo cash a serata. Le perdite oltre questa cifra diventano debito verso i vincenti.
+const CAP = 200;
+// I debiti si calcolano solo dalle partite di questa data in poi (AAAAMMGG).
+const DEBITI_DA = 20261202;
+
+const players = [
+ {name:"Anestesista", color:"#38bdf8", img:"anestesista.png.jpg"},
+ {name:"Chirurgo", color:"#fb7185", img:"chirurgo.jpg"},
+ {name:"Barellista", color:"#fbbf24", img:"barellista.jpg"},
+ {name:"Professore", color:"#a78bfa", img:"professore.jpg"},
+ {name:"Caposala", color:"#22c55e", img:"caposala.jpg"},
+ {name:"Radiografo", color:"#f472b6", img:"radiografo.jpg"},
+ {name:"Macellaio", color:"#ef4444", img:"macellaio.jpeg"},
+ {name:"Ginecologo", color:"#ec4899", img:"ginecologo.jpeg"}
+];
+
+let allGames = [];   // tutte le partite di tutti gli anni
+let payments = [];
+let pokerChart = null;
+let season = currentYear();
+let pIdx = null;     // partita mostrata nel Corriere
+
+const box = document.getElementById("players");
+const sel = document.getElementById("playerFilter");
+players.forEach(p => {
+  box.innerHTML += `<div class="player" data-name="${p.name}"><img src="${p.img}" onerror="this.src='logo.png'"><b>${p.name}</b><label>Cambiati €</label><input type="text" class="chg" placeholder="0" inputmode="decimal"><label>Fine serata €</label><input type="text" class="fin" placeholder="0" inputmode="decimal"></div>`;
+  sel.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+});
+box.addEventListener("input", preview);
+
+function num(v) { const x = parseFloat(String(v).trim().replace(',', '.')); return isNaN(x) ? null : x; }
+function r2(n) { return Math.round(n*100)/100; }
+function eur(n) { const v = r2(n); return (v<0?"-":"") + Math.abs(v).toFixed(2).replace(".",",") + " €"; }
+function e0(n) { return Math.round(Math.abs(n)) + " €"; }
+
+function currentYear() {
+  return parseInt(new Intl.DateTimeFormat('en-GB', { year:'numeric', timeZone:'Europe/Rome' }).format(new Date()), 10);
+}
+function dateKey(raw) {
+  if (!raw) return 0;
+  const s = String(raw);
+  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) return +m[3]*10000 + +m[2]*100 + +m[1];
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return 0;
+  const p = new Intl.DateTimeFormat('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', timeZone:'Europe/Rome' }).format(d).split('/');
+  return +p[2]*10000 + +p[1]*100 + +p[0];
+}
+function gameYear(g) { return Math.floor(dateKey(g.date) / 10000); }
+function sGames() { return allGames.filter(g => gameYear(g) === season); }
+function shortDate(g) {
+  const k = dateKey(g.date);
+  if (!k) return "---";
+  return String(k % 100).padStart(2,"0") + "/" + String(Math.floor(k/100) % 100).padStart(2,"0");
+}
+
+async function loadGames() {
+  try {
+    const resp = await fetch(GOOGLE_URL);
+    const data = await resp.json();
+    const wasLatest = pIdx === null || pIdx >= allGames.length - 1;
+    payments = []; allGames = [];
+    data.forEach(g => {
+      const d = String(g.date || "");
+      if (d.startsWith("PAG|")) {
+        const p = d.split("|"), a = parseFloat(p[3]);
+        if (p.length >= 4 && !isNaN(a)) payments.push({ from: p[1], to: p[2], amt: a });
+      } else allGames.push(g);
+    });
+    if (wasLatest || pIdx >= allGames.length) pIdx = allGames.length - 1;
+    renderAll();
+  } catch (e) { console.error("Errore download dati"); }
+}
+
+/* ===== Nuova partita ===== */
+function collect() {
+  const rows = [];
+  document.querySelectorAll(".player").forEach(p => {
+    const c = num(p.querySelector(".chg").value);
+    const f = num(p.querySelector(".fin").value);
+    if (c !== null && c > 0) rows.push({ name: p.dataset.name, c: c, f: f === null ? 0 : f, net: r2((f === null ? 0 : f) - c) });
+  });
+  return rows;
+}
+function settle(rows) {
+  const res = rows.map(r => ({ name: r.name, net: r.net, cash: 0, debts: [], recv: 0 }));
+  let W = 0; res.forEach(r => { if (r.net > 0) W += r.net; });
+  res.forEach(r => {
+    if (r.net < 0) {
+      const loss = -r.net;
+      r.cash = Math.min(loss, CAP);
+      const d = loss - r.cash;
+      if (d > 0.005 && W > 0) res.forEach(w => { if (w.net > 0) { const a = d * w.net / W; r.debts.push({ to: w.name, amt: a }); w.recv -= a; } });
+    }
+  });
+  res.forEach(w => { if (w.net > 0) w.recv += w.net; });
+  return res;
+}
+function preview() {
+  const rows = collect(), res = settle(rows);
+  let tot = 0; rows.forEach(r => { tot += r.net; });
+  document.getElementById("check").textContent = (rows.length && Math.abs(tot) > 0.005)
+    ? "Attenzione: le fiches finali sono " + (tot > 0 ? "in più" : "in meno") + " di " + eur(Math.abs(tot)) + " rispetto a quelle cambiate." : "";
+  let h = "";
+  if (res.length) {
+    h += '<div class="box">' + res.map(r => `<div class="ln"><span>${r.name}</span><span class="${r.net>0?'pos':r.net<0?'neg':''}">${r.net>0?'+':''}${eur(r.net)}</span></div>`).join("") + '</div>';
+    res.filter(r => r.net < 0).forEach(r => {
+      h += `<div class="box"><b>${r.name}</b> porta <b>${eur(r.cash)}</b> in contanti`;
+      if (r.debts.length) h += `<p class="note">Debito di ${eur(-r.net - CAP)}:</p>` + r.debts.map(x => `<div class="ln"><span>a ${x.to}</span><span class="neg">${eur(x.amt)}</span></div>`).join("");
+      h += '</div>';
+    });
+    res.filter(r => r.net > 0).forEach(r => {
+      const o = r.net - r.recv;
+      h += `<div class="box"><b>${r.name}</b> incassa <b class="pos">${eur(r.recv)}</b> in contanti` + (o > 0.005 ? `<p class="note">Più ${eur(o)} di debiti da ricevere.</p>` : "") + '</div>';
+    });
+  }
+  document.getElementById("preview").innerHTML = h;
+}
+async function saveGame() {
+  const options = { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Rome' };
+  const formattedDate = new Intl.DateTimeFormat('it-IT', options).format(new Date());
+  const rows = collect();
+  if (rows.length < 2) return alert("Inserisci almeno due giocatori con i soldi cambiati.");
+  let total = 0;
+  const g = { date: formattedDate, scores: {} };
+  rows.forEach(r => { total += r.net; g.scores[r.name] = r.net; });
+  if (Math.abs(total) > 0.005) return alert("La somma deve essere 0! Attuale: " + r2(total));
+  const btn = document.getElementById("btnSave");
+  btn.innerText = "Salvataggio..."; btn.disabled = true;
+  try {
+    await fetch(GOOGLE_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(g) });
+    document.querySelectorAll(".chg, .fin").forEach(i => i.value = "");
+    preview();
+    pIdx = null;
+    setTimeout(loadGames, 2000);
+  } catch (e) {
+    alert("Errore durante il salvataggio!");
+  } finally {
+    btn.innerText = "SALVA RISULTATI 🎲"; btn.disabled = false;
+  }
+}
+
+/* ===== Debiti (non si azzerano con l'anno) ===== */
+function openDebts() {
+  const m = {};
+  const add = (f, t, a) => { const k = f + "|" + t; m[k] = (m[k] || 0) + a; };
+  allGames.forEach(g => {
+    if (dateKey(g.date) < DEBITI_DA) return;
+    let W = 0;
+    for (const n in g.scores) { const v = Number(g.scores[n]) || 0; if (v > 0) W += v; }
+    for (const n in g.scores) {
+      const v = Number(g.scores[n]) || 0;
+      if (v < -CAP && W > 0) {
+        const d = -v - CAP;
+        for (const w in g.scores) { const wv = Number(g.scores[w]) || 0; if (wv > 0) add(n, w, d * wv / W); }
+      }
+    }
+  });
+  payments.forEach(p => add(p.from, p.to, -p.amt));
+  return Object.keys(m).map(k => { const p = k.split("|"); return { from: p[0], to: p[1], amt: m[k] }; }).filter(x => x.amt > 0.005);
+}
+function renderDebts() {
+  const P = openDebts(), el = document.getElementById("debts");
+  if (!P.length) { el.innerHTML = '<p class="note" style="text-align:center">Nessun debito aperto.</p>'; return; }
+  el.innerHTML = P.map((p, i) => `<div class="box"><b>${p.from}</b> deve <b class="neg">${eur(p.amt)}</b> a <b>${p.to}</b><div class="pay"><input type="text" inputmode="decimal" placeholder="Importo" aria-label="Importo pagato"><button type="button" data-part="${i}">Paga</button><button type="button" class="g" data-all="${i}">Salda tutto</button></div></div>`).join("");
+}
+document.getElementById("debts").addEventListener("click", async e => {
+  const t = e.target, P = openDebts();
+  let p, a;
+  if (t.dataset.all !== undefined) { p = P[+t.dataset.all]; a = p.amt; }
+  else if (t.dataset.part !== undefined) {
+    p = P[+t.dataset.part];
+    a = num(t.parentNode.querySelector("input").value);
+    if (a === null || a <= 0) return alert("Inserisci l'importo pagato.");
+    a = Math.min(a, p.amt);
+  } else return;
+  a = r2(a);
+  payments.push({ from: p.from, to: p.to, amt: a });
+  renderDebts();
+  try {
+    await fetch(GOOGLE_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ date: "PAG|" + p.from + "|" + p.to + "|" + a, scores: {} }) });
+    setTimeout(loadGames, 2000);
+  } catch (err) { alert("Errore durante il salvataggio del pagamento!"); }
+});
+
+/* ===== Il Corriere del Poker ===== */
+const ART = { Anestesista:"L’Anestesista", Chirurgo:"Il Chirurgo", Barellista:"Il Barellista", Professore:"Il Professore", Caposala:"La Caposala", Radiografo:"Il Radiografo", Macellaio:"Il Macellaio", Ginecologo:"Il Ginecologo" };
+const WINL = {
+  Anestesista:["L’Anestesista addormenta il tavolo e incassa {v}","Tutti sedati: l’Anestesista si porta via {v}"],
+  Chirurgo:["Il Chirurgo opera con precisione: {v} asportati ai colleghi","Intervento riuscito: il Chirurgo incassa {v}"],
+  Barellista:["Il Barellista carica {v} in barella e sparisce","Il Barellista trasporta {v} verso casa"],
+  Professore:["Lezione del Professore: {v} di tasse universitarie","Il Professore dà ripetizioni e incassa {v}"],
+  Caposala:["La Caposala detta legge in corsia: {v} sul comodino","La Caposala mette tutti in riga e incassa {v}"],
+  Radiografo:["Il Radiografo vede le carte attraverso: {v} in cassa","Lastra perfetta: il Radiografo incassa {v}"],
+  Macellaio:["Il Macellaio affetta il tavolo: {v} di tagli pregiati","Il Macellaio porta a casa {v} di carne fresca"],
+  Ginecologo:["Il Ginecologo visita i portafogli altrui: parcella da {v}","Il Ginecologo incassa {v} senza appuntamento"]
+};
+const QUIP_W = ["festeggia in grande","si compra la cena","sorride sotto i baffi","incassa e non commenta"];
+const QUIP_w = ["vince giusto il caffè","porta a casa il necessario","si accontenta e se ne va"];
+const QUIP_0 = ["pareggia: ha scaldato la sedia","esce pari, mistero della fede"];
+const QUIP_l = ["perde il caffè, non la dignità","se la cava con poco","un graffio, niente di grave"];
+const QUIP_L = ["esce ammaccato","va dritto in osservazione","chiede una seconda opinione"];
+const QUIP_LL = ["serata da dimenticare","ricoverato d’urgenza","parenti avvisati"];
+
+function hash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h*31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+function pk(arr, seed, k) { return arr[(seed + (k||0)*7) % arr.length]; }
+function extreme(j, sign) {
+  let best = null, bv = sign > 0 ? -Infinity : Infinity;
+  const sc = allGames[j].scores;
+  for (const n in sc) { const v = Number(sc[n]); if (sc[n] === "" || sc[n] == null || isNaN(v)) continue; if (sign > 0 ? v > bv : v < bv) { bv = v; best = n; } }
+  return best;
+}
+function buildPaper(i) {
+  const g = allGames[i]; if (!g) return null;
+  const rows = [];
+  players.forEach(p => { const s = g.scores[p.name]; if (s !== undefined && s !== null && s !== "" && !isNaN(Number(s))) rows.push({ n: p.name, v: Number(s) }); });
+  if (rows.length < 2) return null;
+  rows.sort((a,b) => b.v - a.v);
+  const W = rows[0], L = rows[rows.length-1], seed = hash(String(g.date) + "#" + i);
+  let moved = 0; rows.forEach(r => { if (r.v > 0) moved += r.v; });
+  let ws = 1, ls = 1;
+  for (let j = i-1; j >= 0 && extreme(j, 1) === W.n; j--) ws++;
+  for (let j = i-1; j >= 0 && extreme(j, -1) === L.n; j--) ls++;
+  const w = ART[W.n], l = ART[L.n];
+  let hl;
+  if (L.v < -CAP) hl = pk([`${l} sfonda il tetto: ${e0(L.v)} in fumo, ${e0(-L.v-CAP)} di debito`,`Rosso fuoco: ${l} perde ${e0(L.v)} e resta in debito`,`${l} gioca a credito: ${e0(-L.v-CAP)} da restituire`], seed);
+  else if (ws >= 2) hl = pk([`${w} non molla: ${ws}ª serata da re`,`Dittatura di ${W.n}: ${ws} vittorie di fila`], seed);
+  else if (ls >= 2) hl = pk([`${l} sempre peggio: ${ls}ª serata da Cenerentola`,`Maledizione ${L.n}: ${ls} serate nere di fila`], seed);
+  else if (W.v >= 300) hl = pk([`Notte da re: ${w} incassa ${e0(W.v)}`,`Il banco salta: ${w} spenna il tavolo di ${e0(W.v)}`], seed);
+  else if (W.v < 100 && -L.v < 100) hl = pk(["Serata da oratorio: nessuno si fa male","Tutti vivi: la serata più noiosa della stagione"], seed);
+  else hl = pk(WINL[W.n], seed).replace("{v}", e0(W.v));
+  const sub = pk([`${l} paga il conto: ${e0(L.v)} lasciati sul tavolo.`,`Per ${L.n} serata da dimenticare: ${e0(L.v)} in meno.`,`${l} esce a testa bassa, ${e0(L.v)} più leggero.`], seed, 1) + ` Per ${W.n} invece ${e0(W.v)} di buonumore.`;
+  const brief = rows.map((r, k) => {
+    let q;
+    if (r.v >= 200) q = pk(QUIP_W, seed, k); else if (r.v > 20) q = pk(QUIP_w, seed, k);
+    else if (r.v >= -20 && r.v <= 20) q = pk(QUIP_0, seed, k);
+    else if (r.v > -50) q = pk(QUIP_l, seed, k); else if (r.v > -150) q = pk(QUIP_L, seed, k); else q = pk(QUIP_LL, seed, k);
+    return { n: r.n, v: r.v, q: q };
+  });
+  return { date: shortDate(g), year: gameYear(g), n: i + 1, hl: hl, sub: sub, brief: brief, moved: moved };
+}
+function renderPaper() {
+  const el = document.getElementById("paper");
+  if (pIdx === null || pIdx < 0 || !allGames.length) { el.innerHTML = '<p class="note" style="text-align:center">Nessuna serata ancora.</p>'; return; }
+  const P = buildPaper(pIdx);
+  if (!P) { el.innerHTML = '<p class="note" style="text-align:center">Edizione non disponibile per questa serata.</p>'; return; }
+  el.innerHTML = `<div class="paper"><div class="mast">Il Corriere del Poker</div><div class="ed"><span>Edizione del ${P.date}/${P.year}</span><span>N. ${P.n}</span></div><div class="hl">${P.hl}</div><div class="sub">${P.sub}</div><div class="brief">` +
+    P.brief.map(b => `<div><span class="${b.v>=0?'pp':'mm'}">${b.v>0?'+':''}${Math.round(b.v)}</span> ${b.n} ${b.q}</div>`).join("") +
+    `</div><div class="num">Cifra della serata: ${e0(P.moved)} cambiati di mano</div></div>`;
+}
+function paperGo(d) { if (pIdx === null) return; pIdx = Math.max(0, Math.min(allGames.length - 1, pIdx + d)); renderPaper(); }
+function paperCopy() {
+  const P = pIdx === null ? null : buildPaper(pIdx);
+  if (!P) return;
+  const t = "IL CORRIERE DEL POKER — " + P.date + "/" + P.year + "\n" + P.hl.toUpperCase() + "\n" + P.sub + "\n\n" + P.brief.map(b => (b.v>0?"+":"") + Math.round(b.v) + " " + b.n + " " + b.q).join("\n") + "\n\nCifra della serata: " + e0(P.moved) + " cambiati di mano";
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => alert("Testo copiato!")).catch(() => alert(t)); else alert(t);
+}
+
+/* ===== Statistiche, classifica, grafico, storico (della stagione scelta) ===== */
+function renderStats() {
+  const games = sGames();
+  const pName = document.getElementById("playerFilter").value;
+  if (!games.length) { for (let i = 1; i <= 4; i++) document.getElementById("st-" + i).innerText = "-"; return; }
+  if (pName === "all") {
+    let best = {v: -Infinity, n: ""}, worst = {v: Infinity, n: ""};
+    games.forEach(g => { for (let n in g.scores) { let v = Number(g.scores[n]); if (v > best.v) { best.v = v; best.n = n; } if (v < worst.v) { worst.v = v; worst.n = n; } } });
+    document.getElementById("label-1").innerText = "Migliore Serata";
+    document.getElementById("st-1").innerText = best.n || "-";
+    document.getElementById("label-2").innerText = "Vincita Record";
+    document.getElementById("st-2").innerHTML = best.v !== -Infinity ? `<span class="pos">+${best.v}</span>` : "-";
+    document.getElementById("label-3").innerText = "Peggiore Batosta";
+    document.getElementById("st-3").innerText = worst.n || "-";
+    document.getElementById("label-4").innerText = "Perdita Record";
+    document.getElementById("st-4").innerHTML = worst.v !== Infinity ? `<span class="neg">${worst.v}</span>` : "-";
+  } else {
+    let c = 0, t = 0, mW = 0, mL = 0;
+    games.forEach(g => {
+      const s = g.scores[pName];
+      if (s !== undefined && s !== null && s !== "") { const v = Number(s); c++; t += v; if (v > mW) mW = v; if (v < mL) mL = v; }
+    });
+    document.getElementById("label-1").innerText = "Presenze";
+    document.getElementById("st-1").innerText = c;
+    document.getElementById("label-2").innerText = "Media Punti";
+    document.getElementById("st-2").innerText = c > 0 ? (t/c).toFixed(1) : "-";
+    document.getElementById("label-3").innerText = "Miglior Vincita";
+    document.getElementById("st-3").innerText = "+" + mW;
+    document.getElementById("label-4").innerText = "Peggior Perdita";
+    document.getElementById("st-4").innerText = mL;
+  }
+}
+
+function renderSeasons() {
+  const cy = currentYear(), ys = {}; ys[cy] = 1;
+  allGames.forEach(g => { const y = gameYear(g); if (y > 2000) ys[y] = 1; });
+  const list = Object.keys(ys).map(Number).sort((a,b) => b - a);
+  if (list.indexOf(season) < 0) season = cy;
+  document.getElementById("seasonSel").innerHTML = list.map(y => `<option value="${y}"${y === season ? " selected" : ""}>${y === cy ? "Stagione " + y + " (in corso)" : "Stagione " + y + " (archivio)"}</option>`).join("");
+}
+
+function renderAll() {
+  renderSeasons();
+  const games = sGames();
+
+  const tot = {}; players.forEach(p => tot[p.name] = 0);
+  games.forEach(g => { for (const n in g.scores) if (n in tot) tot[n] += (Number(g.scores[n]) || 0); });
+  const sorted = Object.entries(tot).sort((a,b) => b[1] - a[1]);
+  let rH = "<table>";
+  sorted.forEach(([n,v], i) => { v = r2(v); rH += `<tr><td>${i+1}º ${n}</td><td class="${v>0?'pos':v<0?'neg':''}"><b>${v>0?'+':''}${v}</b></td></tr>`; });
+  document.getElementById("ranking").innerHTML = rH + "</table>";
+
+  renderDebts();
+  renderPaper();
+
+  let sH = "<table><tr><th>Data</th>";
+  players.forEach(p => sH += `<th>${p.name.substring(0,3)}</th>`);
+  sH += "</tr>";
+  [...games].reverse().forEach(g => {
+    sH += `<tr><td>${shortDate(g)}</td>`;
+    players.forEach(p => { const s = g.scores[p.name]; sH += `<td class="${s>0?'pos':s<0?'neg':''}">${s ?? '-'}</td>`; });
+    sH += "</tr>";
+  });
+  document.getElementById("history-table").innerHTML = sH + "</table>";
+
+  renderStats();
+
+  const ctx = document.getElementById('pokerChart').getContext('2d');
+  const datasets = players.map(p => {
+    let sum = 0;
+    return { label: p.name, data: games.map(g => { sum += (Number(g.scores[p.name]) || 0); return r2(sum); }), borderColor: p.color, backgroundColor: p.color, tension: 0.2, pointRadius: 4, pointHoverRadius: 8 };
+  });
+  if (pokerChart) pokerChart.destroy();
+  pokerChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: games.map((_,i)=> "P"+(i+1)), datasets },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 } },
+        tooltip: { enabled: true, backgroundColor: '#0f172a', titleColor: '#38bdf8' }
+      },
+      scales: { y: { ticks: { color: '#64748b' }, grid: { color: '#334155' } }, x: { display: false } }
+    }
+  });
+}
+
+loadGames();
+setInterval(loadGames, 60000);
+</script>
+</body>
+</html>
